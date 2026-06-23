@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Vehicle {
+  id          String   @id @default(uuid())
+  licensePlate String   @unique
+  driverName  String?
+  status      String   @default("IDLE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  telemetry   TelemetryEvent[]
+  alerts      Alert[]
+}
+
+model TelemetryEvent {
+  id         String   @default(uuid())
+  vehicleId  String
+  timestamp  DateTime @default(now())
+  latitude   Float
+  longitude  Float
+  speed      Float
+  engineRpm  Int?
+  fuelLevel  Float?
+
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@id([id, timestamp])
+
+  @@index([timestamp(sort: Desc)])
+  @@index([vehicleId, timestamp(sort: Desc)])
+}
+
+model Alert {
+  id         String   @id @default(uuid())
+  vehicleId  String
+  type       String   // e.g. OVERSPEED, IDLE_TOO_LONG, LOW_FUEL
+  severity   String   // e.g. LOW, MEDIUM, HIGH, CRITICAL
+  message    String
+  createdAt  DateTime @default(now())
+  resolved   Boolean  @default(false)
+
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+}
